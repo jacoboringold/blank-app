@@ -7,620 +7,740 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>NeuoTunnel</title>
 <style>
-*,*::before,*::after{
-  box-sizing:border-box;margin:0;padding:0;
-  -webkit-tap-highlight-color:transparent;
-  -webkit-touch-callout:none;
-  user-select:none;
-}
-html,body{
-  width:100%;height:100%;overflow:hidden;
-  background:#020810;
-  font-family:-apple-system,'SF Pro Display','Segoe UI',sans-serif;
-  color:#b8cce0;
-  -webkit-font-smoothing:antialiased;
-}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-touch-callout:none;}
+html,body{width:100%;height:100%;overflow:hidden;background:#02050f;
+  font-family:-apple-system,'SF Pro Display','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;}
+#app{position:fixed;inset:0;display:flex;overflow:hidden;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
 
-/* ── FULL-SCREEN SHELL ── */
-#app{
-  position:fixed;inset:0;
+/* ── SIDEBAR ── */
+#sidebar{
+  position:absolute;top:0;left:0;bottom:0;width:190px;z-index:60;
+  background:rgba(2,5,15,.97);border-right:1px solid rgba(0,180,255,.15);
+  display:flex;flex-direction:column;gap:0;
+  transform:translateX(-100%);transition:transform .24s ease;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+}
+#sidebar.open{transform:translateX(0);}
+.sb-logo{padding:16px 14px 12px;border-bottom:1px solid rgba(0,180,255,.1);}
+.sb-lt{font-size:14px;font-weight:900;letter-spacing:4px;color:#00e5ff;}
+.sb-ls{font-size:7px;letter-spacing:3px;color:#5fff80;margin-top:2px;}
+.sb-sec{padding:10px 0 6px;}
+.sb-lbl{font-size:7px;letter-spacing:3px;color:#1a3040;padding:0 14px 6px;text-transform:uppercase;}
+.sb-btn{
+  display:block;width:100%;text-align:left;
+  padding:8px 14px;font-size:12px;font-weight:600;color:#2a4055;
+  background:transparent;border:none;cursor:pointer;
+  border-left:2px solid transparent;transition:all .12s;
+}
+.sb-btn.on{color:#00e5ff;border-left-color:#00e5ff;background:rgba(0,229,255,.07);}
+.sb-btn:active{opacity:.7;}
+.sb-sort{padding:7px 14px;font-size:11.5px;color:#1f3545;cursor:pointer;border-left:2px solid transparent;}
+.sb-sort.on{color:#5fff80;border-left-color:#5fff80;}
+.sb-pr{padding:8px 14px;}
+.sb-pr-row{display:flex;justify-content:space-between;font-size:9px;color:#1f3545;margin-bottom:6px;}
+.pr-bar{height:3px;background:rgba(255,255,255,.08);border-radius:2px;position:relative;margin:0 2px 10px;}
+.pr-fill{position:absolute;height:100%;background:linear-gradient(90deg,#5fff80,#00e5ff);border-radius:2px;width:55%;}
+.pr-dot{position:absolute;width:10px;height:10px;border-radius:50%;background:#00e5ff;top:-3.5px;left:55%;margin-left:-5px;border:2px solid #02050f;}
+.pr-cur{font-size:10px;font-weight:700;color:#00e5ff;text-align:center;}
+
+#sb-overlay{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);
+  opacity:0;pointer-events:none;transition:opacity .24s;}
+#sb-overlay.show{opacity:1;pointer-events:auto;}
+
+/* ── MAIN ── */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;}
+
+/* TOP BAR */
+#topbar{
+  flex-shrink:0;height:46px;display:flex;align-items:center;gap:8px;padding:0 8px;
+  background:rgba(2,5,15,.9);border-bottom:1px solid rgba(0,180,255,.12);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:30;
+}
+#ham{width:36px;height:36px;flex-shrink:0;border:1px solid rgba(0,180,255,.2);
+  border-radius:8px;background:transparent;color:#3a5565;font-size:16px;cursor:pointer;}
+#breadcrumb{flex:1;min-width:0;overflow:hidden;}
+.bc-top{font-size:6px;letter-spacing:2px;color:#1a2f40;text-transform:uppercase;}
+.bc-path{font-size:9.5px;font-weight:600;color:#2a4255;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bc-path span{color:#00e5ff;}
+
+/* STRAIN TABS */
+#stabs{
+  flex-shrink:0;display:flex;gap:4px;padding:6px 8px;
+  background:rgba(2,5,15,.7);border-bottom:1px solid rgba(0,180,255,.08);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+#stabs::-webkit-scrollbar{display:none;}
+.stab{flex-shrink:0;padding:4px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.08);
+  background:transparent;font-size:9.5px;font-weight:700;letter-spacing:1px;color:#1f3040;cursor:pointer;}
+.stab.on{color:#00e5ff;border-color:#00e5ff;background:rgba(0,229,255,.1);}
+
+/* TUNNEL */
+#tunnel{flex:1;position:relative;overflow:hidden;touch-action:none;}
+#bg-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+#line-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;}
+#cards{position:absolute;inset:0;z-index:5;}
+
+/* PRODUCT CARD */
+.card{
+  position:absolute;cursor:pointer;
+  transform-origin:center center;
+}
+.ci{
+  position:absolute;inset:0;border-radius:10px;overflow:hidden;
   display:flex;flex-direction:column;
-  background:#020810;
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom);
+  border-width:1.5px;border-style:solid;
 }
+.ci-top{flex-shrink:0;padding:7% 10%;display:flex;align-items:center;justify-content:space-between;}
+.c-em{font-size:1.4em;line-height:1;}
+.c-prc{font-weight:900;font-size:.9em;line-height:1;}
+.ci-mid{flex:1;padding:0 10%;display:flex;flex-direction:column;justify-content:center;gap:3%;}
+.c-br{font-size:.5em;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.8;}
+.c-fx{font-size:.48em;opacity:.4;letter-spacing:1px;}
+.c-nm{font-size:.72em;font-weight:800;color:#fff;line-height:1.2;}
+.ci-bot{flex-shrink:0;padding:6% 10%;display:flex;align-items:center;justify-content:space-between;}
+.c-thc{font-size:.48em;opacity:.35;}
+.c-dots{display:flex;gap:2px;}
+.c-dot{width:3px;height:3px;border-radius:50%;opacity:.4;}
 
-/* ══════════════════════════════════════
-   TOP BAR
-══════════════════════════════════════ */
-#top{
-  flex-shrink:0;
-  display:flex;align-items:center;gap:10px;
-  padding:10px 14px;
-  background:rgba(2,8,16,.97);
-  border-bottom:1px solid rgba(0,200,255,.15);
+/* NAV ROW */
+#navrow{
+  flex-shrink:0;height:48px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px;background:rgba(2,5,15,.9);border-top:1px solid rgba(0,180,255,.1);
 }
-.logo{flex-shrink:0;}
-.lt{font-size:12px;font-weight:800;letter-spacing:4px;color:#00e5ff;}
-.ls{font-size:6px;letter-spacing:3.5px;color:#5fff80;margin-top:2px;}
-.vsep{width:1px;height:26px;background:rgba(0,200,255,.15);flex-shrink:0;}
-#cats{
-  display:flex;gap:6px;flex:1;
-  overflow-x:auto;-webkit-overflow-scrolling:touch;
-  scrollbar-width:none;padding-bottom:1px;
+.nav-btn{
+  display:flex;align-items:center;gap:5px;padding:9px 14px;border-radius:10px;
+  border:1px solid rgba(0,180,255,.18);background:transparent;
+  color:#1f4055;font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;
 }
-#cats::-webkit-scrollbar{display:none;}
-.cat{
-  flex-shrink:0;padding:6px 15px;border-radius:20px;
-  border:1px solid rgba(255,255,255,.1);
-  background:transparent;color:#445565;
-  font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;
-  -webkit-appearance:none;transition:all .15s;
-}
-.cat.on{
-  color:#00e5ff;border-color:rgba(0,229,255,.6);
-  background:rgba(0,229,255,.1);
-}
+.nav-btn:active{background:rgba(0,229,255,.1);color:#00e5ff;}
+.nav-btn span{font-size:14px;}
+#nav-ct{font-size:9px;color:#1a2f40;text-align:center;letter-spacing:1px;}
 
-/* ══════════════════════════════════════
-   PHYLETIC TREE
-══════════════════════════════════════ */
-#tree-wrap{
-  flex-shrink:0;height:130px;position:relative;
-  background:radial-gradient(ellipse 90% 160% at 50% 110%,#050f22,#020810 65%);
-  overflow:hidden;
+/* CHIP ROW */
+#chiprow{
+  flex-shrink:0;height:40px;display:flex;align-items:center;
+  padding:0 8px;gap:5px;background:rgba(2,5,15,.85);
+  border-top:1px solid rgba(255,255,255,.04);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
 }
-#tree-svg{position:absolute;inset:0;width:100%;height:100%;}
+#chiprow::-webkit-scrollbar{display:none;}
+.chip{
+  flex-shrink:0;padding:3px 9px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.07);background:transparent;
+  font-size:9px;font-weight:600;color:#1a2f40;cursor:pointer;white-space:nowrap;
+}
+.chip.on{color:#00e5ff;border-color:rgba(0,229,255,.4);background:rgba(0,229,255,.07);}
+.chip-sep{flex-shrink:0;width:1px;height:16px;background:rgba(255,255,255,.08);}
 
-/* strain tab row (below tree, above tiles) */
-#strain-tabs{
-  flex-shrink:0;display:flex;
-  background:rgba(2,6,14,.98);
-  border-bottom:1px solid rgba(255,255,255,.07);
-}
-.stab{
-  flex:1;padding:10px 4px 9px;
-  display:flex;flex-direction:column;align-items:center;gap:2px;
-  cursor:pointer;position:relative;
-  border-bottom:2px solid transparent;
-  transition:background .15s, border-color .15s;
-}
-.stab.on{border-bottom-color:var(--sc);}
-.stab.on .stab-name{color:var(--sc);}
-.stab-icon{font-size:16px;line-height:1;}
-.stab-name{
-  font-size:8px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
-  color:#334455;transition:color .15s;
-}
-.stab-hint{font-size:7px;letter-spacing:1px;color:#223344;}
-
-/* ══════════════════════════════════════
-   TILE COLUMNS  —  desktop: all 3 side by side
-                    mobile (≤ 600px): one at a time
-══════════════════════════════════════ */
-#cols{
-  flex:1;display:flex;overflow:hidden;
-}
-
-/* ── DESKTOP: three always-visible columns ── */
-.col{
-  flex:1;overflow-y:auto;overflow-x:hidden;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:none;
-  padding:10px 7px 30px;
-}
-.col::-webkit-scrollbar{display:none;}
-#col-hybrid{
-  border-left:1px solid rgba(255,255,255,.06);
-  border-right:1px solid rgba(255,255,255,.06);
-}
-
-/* ── MOBILE (<600px): hide non-active columns ── */
-@media (max-width:599px){
-  .col{display:none;}
-  .col.active{display:block;flex:1;}
-  #strain-tabs{display:flex;}
-}
-@media (min-width:600px){
-  #strain-tabs{display:none;}   /* desktop: tree labels enough */
-  .col{display:block;}
-}
-
-/* ══════════════════════════════════════
-   PRODUCT TILE
-══════════════════════════════════════ */
-.tile{
-  position:relative;overflow:hidden;
-  margin:6px 0;
-  padding:14px 13px 12px;
-  border-radius:14px;
-  background:linear-gradient(135deg,rgba(255,255,255,.042),rgba(255,255,255,.022));
-  border:1px solid rgba(255,255,255,.09);
-  border-left:3.5px solid var(--lc);
-  cursor:pointer;
-  transition:background .12s,transform .1s;
-  -webkit-transform:translateZ(0); /* GPU layer iOS */
-}
-.tile:active{background:rgba(255,255,255,.08);transform:scale(.985);}
-
-/* coloured glow sweep in corner */
-.tile::before{
-  content:'';position:absolute;top:0;right:0;
-  width:45%;height:100%;
-  background:linear-gradient(to left,rgba(var(--lr),var(--lg),var(--lb),.09),transparent 80%);
-  pointer-events:none;
-}
-
-.t-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
-.t-badge{
-  font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-  color:var(--lc);opacity:.85;
-  padding:2px 7px;border-radius:6px;
-  background:rgba(var(--lr),var(--lg),var(--lb),.1);
-  border:1px solid rgba(var(--lr),var(--lg),var(--lb),.2);
-}
-.t-price{font-size:15px;font-weight:800;color:#fff;}
-
-.t-name{
-  font-size:14px;font-weight:700;color:#e0eaf8;
-  line-height:1.25;margin-bottom:4px;
-}
-.t-brand{font-size:10px;color:#3a5060;margin-bottom:8px;}
-
-.t-foot{display:flex;align-items:center;justify-content:space-between;}
-.t-thc{
-  font-size:10px;color:rgba(var(--lr),var(--lg),var(--lb),.7);
-  font-weight:600;
-}
-.t-dots{display:flex;gap:4px;}
-.t-dot{
-  width:6px;height:6px;border-radius:50%;
-  background:rgba(var(--lr),var(--lg),var(--lb),.4);
-}
-
-.empty{
-  padding:40px 16px;text-align:center;
-  font-size:13px;color:#223344;line-height:1.8;
-}
-
-/* ══════════════════════════════════════
-   DIM OVERLAY
-══════════════════════════════════════ */
-#dim{
-  position:fixed;inset:0;z-index:50;
-  background:rgba(0,3,10,.75);
+/* DIM + SHEET */
+#dim{position:absolute;inset:0;z-index:70;background:rgba(0,3,12,.75);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-  opacity:0;pointer-events:none;transition:opacity .22s;
-}
+  opacity:0;pointer-events:none;transition:opacity .22s;}
 #dim.show{opacity:1;pointer-events:auto;}
-
-/* ══════════════════════════════════════
-   BOTTOM DETAIL SHEET
-══════════════════════════════════════ */
 #sheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:60;
-  max-height:82vh;
-  background:#04091a;
-  border-top:1px solid rgba(0,200,255,.2);
-  border-radius:20px 20px 0 0;
+  position:absolute;left:0;right:0;bottom:0;z-index:80;
+  max-height:82vh;background:#040c1e;
+  border-top:1px solid rgba(0,180,255,.2);border-radius:20px 20px 0 0;
   display:flex;flex-direction:column;
-  transform:translateY(108%);
-  transition:transform .3s cubic-bezier(.22,.68,0,1.1);
-  overscroll-behavior:contain;
-  padding-bottom:env(safe-area-inset-bottom);
+  transform:translateY(110%);transition:transform .28s cubic-bezier(.22,.68,0,1.1);
+  overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);
 }
 #sheet.open{transform:translateY(0);}
-
-.sh-handle{
-  flex-shrink:0;padding:12px 0 6px;
-  display:flex;justify-content:center;cursor:grab;
-}
-.sh-handle div{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);}
-
-#sh-close{
-  position:absolute;top:11px;right:14px;
-  width:28px;height:28px;border-radius:50%;
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
-  color:#8899aa;font-size:12px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  -webkit-appearance:none;
-}
-
-#sh-top{
-  flex-shrink:0;padding:2px 16px 14px;
-  display:flex;align-items:center;gap:14px;
-  border-bottom:1px solid rgba(255,255,255,.06);
-}
-.sh-hex{flex-shrink:0;}
-.sh-info{flex:1;min-width:0;}
-.sh-name{font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;line-height:1.2;}
-.sh-sub{font-size:11px;color:#3a5060;}
-.sh-prc{font-size:26px;font-weight:800;flex-shrink:0;}
-
-#sh-body{
-  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  padding:14px 16px 20px;
-}
-.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
-.sc{background:rgba(255,255,255,.04);border-radius:10px;padding:9px 5px;text-align:center;}
-.scl{font-size:7.5px;letter-spacing:1.5px;text-transform:uppercase;color:#2a3e50;margin-bottom:5px;}
-.scv{font-size:13px;font-weight:700;color:#c0d0e8;}
-.ssl{font-size:8.5px;letter-spacing:2.5px;text-transform:uppercase;
-  color:#00e5ff;opacity:.4;margin:16px 0 8px;}
-.sd{font-size:13.5px;color:#5a7080;line-height:1.65;}
-.tl{display:flex;flex-wrap:wrap;gap:6px;}
-.tc{font-size:11px;padding:4px 10px;border-radius:10px;
-  background:rgba(255,255,255,.06);color:#6a8090;border:1px solid rgba(255,255,255,.07);}
-.pb{font-size:11px;color:#2a4050;line-height:2;font-family:ui-monospace,monospace;}
+.sh-drag{flex-shrink:0;padding:12px 0 4px;display:flex;justify-content:center;}
+.sh-drag div{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);}
+#sh-x{position:absolute;top:11px;right:12px;width:28px;height:28px;border-radius:50%;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  color:#607080;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+#sh-head{flex-shrink:0;padding:0 14px 13px;display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.05);}
+.sh-emo{font-size:40px;line-height:1;flex-shrink:0;}
+.sh-nm{font-size:17px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:3px;}
+.sh-sub{font-size:11px;color:#2a4055;}
+.sh-pr{font-size:26px;font-weight:900;flex-shrink:0;}
+#sh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:13px 15px 16px;}
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;}
+.sc{background:rgba(255,255,255,.04);border-radius:9px;padding:8px 4px;text-align:center;}
+.scl{font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:#1a3040;margin-bottom:4px;}
+.scv{font-size:12px;font-weight:700;color:#a0b8cc;}
+.ssl{font-size:8px;letter-spacing:2.5px;text-transform:uppercase;margin:12px 0 6px;}
+.sd{font-size:13px;color:#3a5060;line-height:1.65;}
+.tl{display:flex;flex-wrap:wrap;gap:5px;}
+.tc{font-size:11px;padding:3px 9px;border-radius:9px;
+  background:rgba(255,255,255,.05);color:#4a6070;border:1px solid rgba(255,255,255,.07);}
+.pb{font-size:11px;color:#1a3040;line-height:2;font-family:ui-monospace,monospace;}
 .pf{font-weight:700;}
-.sa{
-  display:block;width:100%;margin-top:18px;
-  padding:15px;border-radius:13px;
+.sa{display:block;width:100%;margin-top:16px;padding:14px;border-radius:13px;
   background:linear-gradient(125deg,#00e5ff 0%,#5fff80 100%);
-  color:#020810;font-size:15px;font-weight:800;
-  border:none;cursor:pointer;letter-spacing:.4px;
-  -webkit-appearance:none;
-}
-.sf{
-  display:block;width:100%;margin-top:9px;
-  padding:12px;border-radius:13px;
-  background:transparent;border:1px solid rgba(255,255,255,.1);
-  color:#3a5060;font-size:13px;cursor:pointer;
-  -webkit-appearance:none;
-}
+  color:#020810;font-size:15px;font-weight:800;border:none;cursor:pointer;}
+.sf{display:block;width:100%;margin-top:8px;padding:11px;border-radius:13px;
+  background:transparent;border:1px solid rgba(255,255,255,.08);
+  color:#2a4055;font-size:12px;cursor:pointer;}
 </style>
 </head>
 <body>
 <div id="app">
 
-  <!-- TOP BAR -->
-  <div id="top">
-    <div class="logo">
-      <div class="lt">NEUOTUNNEL</div>
-      <div class="ls">DISPENSARY</div>
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-lt">NEUOTUNNEL</div>
+      <div class="sb-ls">DISPENSARY KIOSK</div>
     </div>
-    <div class="vsep"></div>
-    <div id="cats">
-      <button class="cat on" data-c="edibles">Edibles</button>
-      <button class="cat" data-c="flower">Flower</button>
-      <button class="cat" data-c="vapes">Vapes</button>
-      <button class="cat" data-c="concentrates">Concentrates</button>
-      <button class="cat" data-c="tinctures">Tinctures</button>
-      <button class="cat" data-c="topicals">Topicals</button>
+    <div class="sb-sec">
+      <div class="sb-lbl">Category</div>
+      <button class="sb-btn on" data-c="edibles">🍬 Edibles</button>
+      <button class="sb-btn" data-c="flower">🌿 Flower</button>
+      <button class="sb-btn" data-c="vapes">💨 Vapes</button>
+      <button class="sb-btn" data-c="concentrates">💎 Concentrates</button>
+      <button class="sb-btn" data-c="tinctures">💧 Tinctures</button>
+      <button class="sb-btn" data-c="topicals">🧴 Topicals</button>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Sort By</div>
+      <div class="sb-sort on" data-s="price_lo">Price: Low → High</div>
+      <div class="sb-sort" data-s="price_hi">Price: High → Low</div>
+      <div class="sb-sort" data-s="thc_hi">THC: High → Low</div>
+      <div class="sb-sort" data-s="alpha">A → Z</div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Price Range</div>
+      <div class="sb-pr">
+        <div class="sb-pr-row"><span>$0</span><span>$30+</span></div>
+        <div class="pr-bar"><div class="pr-fill"></div><div class="pr-dot"></div></div>
+        <div class="pr-cur" id="pr-label">$10–$20 Range</div>
+      </div>
+    </div>
+  </div>
+  <div id="sb-overlay"></div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <button id="ham">☰</button>
+      <div id="breadcrumb">
+        <div class="bc-top">YOU ARE HERE</div>
+        <div class="bc-path" id="bc-text"><span>Edibles</span> › All › Price Low → High</div>
+      </div>
+    </div>
+
+    <div id="stabs">
+      <button class="stab on" data-s="">ALL</button>
+      <button class="stab" data-s="sativa">🌿 SATIVA</button>
+      <button class="stab" data-s="hybrid">⚡ HYBRID</button>
+      <button class="stab" data-s="indica">🌙 INDICA</button>
+    </div>
+
+    <div id="tunnel">
+      <svg id="bg-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="line-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="cards"></div>
+    </div>
+
+    <div id="navrow">
+      <button class="nav-btn" id="btn-back"><span>‹</span> BACK</button>
+      <div id="nav-ct">— · —</div>
+      <button class="nav-btn" id="btn-fwd">FORWARD <span>›</span></button>
+    </div>
+
+    <div id="chiprow">
+      <div class="chip on" data-ch="all">ALL</div>
+      <div class="chip-sep"></div>
+      <div class="chip" data-ch="cbd">CBD</div>
+      <div class="chip" data-ch="cbn">CBN</div>
+      <div class="chip" data-ch="cbg">CBG</div>
+      <div class="chip" data-ch="thc">THC</div>
+      <div class="chip-sep"></div>
+      <div class="chip" data-ch="limonene">Limonene</div>
+      <div class="chip" data-ch="myrcene">Myrcene</div>
+      <div class="chip" data-ch="pinene">Pinene</div>
+      <div class="chip" data-ch="linalool">Linalool</div>
+      <div class="chip" data-ch="caryophyllene">Caryophyllene</div>
     </div>
   </div>
 
-  <!-- PHYLETIC TREE -->
-  <div id="tree-wrap">
-    <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="glow-s"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <filter id="glow-h"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <filter id="glow-i"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-    </svg>
+  <div id="dim"></div>
+  <div id="sheet">
+    <div class="sh-drag"><div></div></div>
+    <button id="sh-x">✕</button>
+    <div id="sh-head"></div>
+    <div id="sh-body"></div>
   </div>
-
-  <!-- STRAIN TABS (mobile only) -->
-  <div id="strain-tabs">
-    <div class="stab on" data-s="sativa" style="--sc:#5fff80">
-      <span class="stab-icon">🌿</span>
-      <span class="stab-name">Sativa</span>
-      <span class="stab-hint">Energizing</span>
-    </div>
-    <div class="stab" data-s="hybrid" style="--sc:#00e5ff">
-      <span class="stab-icon">⚡</span>
-      <span class="stab-name">Hybrid</span>
-      <span class="stab-hint">Balanced</span>
-    </div>
-    <div class="stab" data-s="indica" style="--sc:#b06fff">
-      <span class="stab-icon">🌙</span>
-      <span class="stab-name">Indica</span>
-      <span class="stab-hint">Relaxing</span>
-    </div>
-  </div>
-
-  <!-- TILE COLUMNS -->
-  <div id="cols">
-    <div class="col active" id="col-sativa"><div id="list-sativa"></div></div>
-    <div class="col"        id="col-hybrid"><div id="list-hybrid"></div></div>
-    <div class="col"        id="col-indica"><div id="list-indica"></div></div>
-  </div>
-
-</div>
-
-<div id="dim"></div>
-
-<div id="sheet">
-  <div class="sh-handle"><div></div></div>
-  <button id="sh-close">✕</button>
-  <div id="sh-top"></div>
-  <div id="sh-body"></div>
 </div>
 
 <script>
-// ══════════════════════════════════════
-//  DATA
-// ══════════════════════════════════════
+// ═══════════════════════════════════════
+//  PRODUCTS
+// ═══════════════════════════════════════
 const PRODS = [
-  {id:1,  n:'Aurora Berry Bites',     s:'indica', c:'edibles',      $:18, thc:50,  cbd:5,   fx:'Relax',      t:['Myrcene','Linalool','Humulene'],      br:'Kiva',          lin:['OG Kush','Blueberry'],             d:'Deep berry sedation easing into full-body calm. Great for evening wind-down.'},
-  {id:2,  n:'Tangie Cloud Drops',     s:'sativa', c:'edibles',      $:16, thc:30,  cbd:0,   fx:'Uplift',     t:['Limonene','Terpinolene'],             br:'Wyld',          lin:['Tangie','Clementine'],             d:'Bright citrus clarity — a sun-kissed mood lift with no ceiling.'},
-  {id:3,  n:'Sunny Day Chews',        s:'sativa', c:'edibles',      $:14, thc:25,  cbd:5,   fx:'Focus',      t:['Limonene','Pinene'],                  br:'Kanha',         lin:['Lemon Haze','Durban Poison'],      d:'Clean lemon-pine clarity from a legendary Durban lineage. Ideal for productivity.'},
-  {id:4,  n:'Green Apple Gummies',    s:'sativa', c:'edibles',      $:12, thc:20,  cbd:0,   fx:'Energize',   t:['Limonene','Ocimene'],                 br:'Nebula',        lin:['Apple Fritter','Trainwreck'],      d:'Tart green apple pop with a focused electric high.'},
-  {id:5,  n:'Lemon Spark Dreams',     s:'sativa', c:'edibles',      $:15, thc:30,  cbd:0,   fx:'Create',     t:['Terpinolene','Limonene'],             br:'Wyld',          lin:['Lemon Skunk','Super Silver Haze'],d:'Dreamy lemon haze energy for artists and wanderers.'},
-  {id:6,  n:'Balanced Fruit Gums',    s:'hybrid', c:'edibles',      $:28, thc:100, cbd:100, fx:'Balance',    t:['Myrcene','Caryophyllene'],            br:'Kiva',          lin:['Blue Dream','Cannatonic'],         d:'Perfect 1:1 THC:CBD ratio — calm clarity without sedation.'},
-  {id:7,  n:'Peach Party Gummies',    s:'hybrid', c:'edibles',      $:14, thc:25,  cbd:5,   fx:'Social',     t:['Myrcene','Ocimene'],                  br:'Wana',          lin:['Peach Ringz','Gelato 41'],         d:'Juicy sun-ripened peach sweetness with warm sociable body ease.'},
-  {id:8,  n:'Blackberry Dreams',      s:'hybrid', c:'edibles',      $:15, thc:25,  cbd:5,   fx:'Relax',      t:['Caryophyllene','Linalool'],           br:'Kanha',         lin:['Blackberry Kush','Blue Dream'],    d:'Rich berry sweetness transitioning to gentle body relaxation.'},
-  {id:9,  n:'Calm & Chill Drops',     s:'hybrid', c:'edibles',      $:22, thc:50,  cbd:50,  fx:'Decompress', t:['Linalool','Myrcene'],                 br:'Wyld',          lin:['Purple Punch','ACDC'],             d:'Equal THC/CBD blend for winding down without full sedation.'},
-  {id:10, n:'Mango Sunrise Chews',    s:'hybrid', c:'edibles',      $:16, thc:30,  cbd:0,   fx:'Euphoria',   t:['Myrcene','Ocimene'],                  br:'Plus',          lin:['Mango Kush','Pineapple Express'],  d:'Tropical mango burst with an uplifting euphoric wave.'},
-  {id:11, n:'Midnight Berry Gummies', s:'indica', c:'edibles',      $:32, thc:100, cbd:10,  fx:'Sleep',      t:['Myrcene','Linalool'],                 br:'Kiva',          lin:['Granddaddy Purple','Blueberry'],   d:'Deep purple-berry sedation for full-body sleep support.'},
-  {id:12, n:'Velvet Sleep Gummies',   s:'indica', c:'edibles',      $:14, thc:20,  cbd:0,   fx:'Sleep',      t:['Myrcene','Caryophyllene'],            br:'CloudRoot',     lin:['Zkittlez','Kosher Kush'],          d:'Velvety smooth sedation from live-rosin infused gummies.'},
-  {id:13, n:'Sleepy Time Bites',      s:'indica', c:'edibles',      $:11, thc:20,  cbd:0,   fx:'Sleep',      t:['Linalool','Terpineol'],               br:'Wyld',          lin:['Northern Lights','Lavender'],      d:'Classic indica nightcap with soothing floral lavender notes.'},
-  {id:14, n:'Clementine Relief',      s:'indica', c:'edibles',      $:75, thc:300, cbd:5,   fx:'Relief',     t:['Caryophyllene','Humulene'],           br:'Select',        lin:['Clementine','Hindu Kush'],         d:'High-potency relief drops for chronic discomfort.'},
-  {id:15, n:'Midnight Mango',         s:'indica', c:'edibles',      $:14, thc:25,  cbd:0,   fx:'Relax',      t:['Myrcene','Caryophyllene'],            br:'Wana',          lin:['Mango Kush','GDP'],                d:'Exotic mango warmth settling into full-body ease.'},
-  {id:16, n:'Girl Scout Cookies',     s:'hybrid', c:'flower',       $:45, thc:280, cbd:1,   fx:'Euphoria',   t:['Caryophyllene','Limonene'],           br:'Cookies',       lin:['OG Kush','Durban Poison'],         d:'Iconic sweet earthy hybrid delivering full-body euphoria.'},
-  {id:17, n:'Blue Dream',             s:'hybrid', c:'flower',       $:38, thc:210, cbd:2,   fx:'Balance',    t:['Myrcene','Pinene'],                   br:'Haze',          lin:['Blueberry','Haze'],                d:'Pacific coast staple — gentle cerebral invigoration meets body calm.'},
-  {id:18, n:'Gelato 41',              s:'hybrid', c:'flower',       $:52, thc:250, cbd:1,   fx:'Create',     t:['Limonene','Caryophyllene'],           br:'Sherbinski',    lin:['Sunset Sherbet','GSC'],            d:'Dessert-like aroma meets potent long-lasting cerebral rush.'},
-  {id:19, n:'Jack Herer',             s:'sativa', c:'flower',       $:42, thc:220, cbd:0,   fx:'Focus',      t:['Terpinolene','Pinene'],               br:'Sensi',         lin:['Haze','Northern Lights #5'],       d:'The legend of sativas — piney spicy uplift for creative minds.'},
-  {id:20, n:'OG Kush',                s:'indica', c:'flower',       $:48, thc:260, cbd:1,   fx:'Relax',      t:['Myrcene','Limonene'],                 br:'Top Shelf',     lin:['Chemdawg','Hindu Kush'],           d:'West Coast classic — earthy pine with profound body relaxation.'},
-  {id:21, n:'Durban Poison Cart',     s:'sativa', c:'vapes',        $:35, thc:800, cbd:5,   fx:'Energize',   t:['Terpinolene','Ocimene'],              br:'Bloom',         lin:['Durban Poison'],                   d:'Pure South African sativa — licorice and anise with clear electric buzz.'},
-  {id:22, n:'Wedding Cake Pod',       s:'hybrid', c:'vapes',        $:42, thc:850, cbd:2,   fx:'Euphoria',   t:['Caryophyllene','Limonene'],           br:'Select',        lin:['Triangle Kush','Animal Mints'],    d:'Rich vanilla and tangy pepper on the exhale. Full-body euphoria.'},
-  {id:23, n:'Northern Lights Cart',   s:'indica', c:'vapes',        $:30, thc:820, cbd:1,   fx:'Sleep',      t:['Myrcene','Linalool'],                 br:'Rove',          lin:['Afghani','Thai'],                  d:'Musky sweet indica — body melt and restful sleep.'},
-  {id:24, n:'Strawberry Cough Resin', s:'sativa', c:'concentrates', $:55, thc:780, cbd:3,   fx:'Uplift',     t:['Myrcene','Limonene'],                 br:'Jetty',         lin:['Haze','Strawberry Fields'],        d:'Vivid strawberry essence preserved through live resin extraction.'},
-  {id:25, n:'Pineapple OG Badder',    s:'hybrid', c:'concentrates', $:60, thc:820, cbd:1,   fx:'Euphoria',   t:['Limonene','Myrcene'],                 br:'Raw Garden',    lin:['Pineapple','OG Kush'],             d:'Tropical pineapple burst in a creamy workable badder consistency.'},
-  {id:26, n:'1:1 Rest Formula',       s:'hybrid', c:'tinctures',    $:40, thc:300, cbd:300, fx:'Sleep',      t:['Linalool','Myrcene'],                 br:'Papa & Barkley',lin:['Broad-spectrum','OG Kush'],        d:'Sublingual drops for nighttime recovery with balanced cannabinoids.'},
-  {id:27, n:'Sativa Rise Drops',      s:'sativa', c:'tinctures',    $:36, thc:250, cbd:50,  fx:'Energize',   t:['Limonene','Pinene'],                  br:'Dosist',        lin:['ACDC','Jack Herer'],               d:'Morning formula to sharpen focus and elevate mood.'},
-  {id:28, n:'CBD Relief Balm',        s:'hybrid', c:'topicals',     $:28, thc:0,   cbd:500, fx:'Relief',     t:['Caryophyllene','Menthol'],            br:'Lord Jones',    lin:['Hemp CBD'],                        d:'Cooling menthol balm with high-potency CBD for targeted relief.'},
+  {id:1,  n:'Aurora Berry Bites',      s:'indica', c:'edibles',      $:18, thc:50,  cbd:5,   fx:'Relax',    em:'🫐', t:['Myrcene','Linalool','Humulene'],     br:'KIVA',       lin:['OG Kush','Blueberry'],          d:'Deep berry sedation easing into full-body calm. Great for evening wind-down.'},
+  {id:2,  n:'Tangie Cloud Drops',      s:'sativa', c:'edibles',      $:16, thc:30,  cbd:0,   fx:'Uplift',   em:'🍊', t:['Limonene','Terpinolene'],            br:'WYLD',       lin:['Tangie','Clementine'],          d:'Bright citrus clarity — a sun-kissed mood lift with no ceiling.'},
+  {id:3,  n:'Sunny Day Chews',         s:'sativa', c:'edibles',      $:14, thc:25,  cbd:5,   fx:'Focus',    em:'☀️', t:['Limonene','Pinene'],                 br:'KANHA',      lin:['Lemon Haze','Durban Poison'],   d:'Clean lemon-pine clarity from legendary Durban lineage.'},
+  {id:4,  n:'Green Apple Gummies',     s:'sativa', c:'edibles',      $:12, thc:20,  cbd:0,   fx:'Energize', em:'🍏', t:['Limonene','Ocimene'],                br:'WYLD',       lin:['Apple Fritter','Trainwreck'],   d:'Tart green apple pop with a focused electric high.'},
+  {id:5,  n:'Lemon Spark Dreams',      s:'sativa', c:'edibles',      $:15, thc:30,  cbd:0,   fx:'Create',   em:'🍋', t:['Terpinolene','Limonene'],            br:'NEBULA',     lin:['Lemon Skunk','Silver Haze'],    d:'Dreamy lemon haze energy for artists and wanderers.'},
+  {id:6,  n:'Balanced Fruit Gums',     s:'hybrid', c:'edibles',      $:28, thc:100, cbd:100, fx:'Balance',  em:'⚖️', t:['Myrcene','Caryophyllene'],           br:'KIVA',       lin:['Blue Dream','Cannatonic'],      d:'Perfect 1:1 THC:CBD — calm clarity without sedation.'},
+  {id:7,  n:'Peach Party Gummies',     s:'hybrid', c:'edibles',      $:14, thc:25,  cbd:5,   fx:'Social',   em:'🍑', t:['Myrcene','Ocimene'],                 br:'WANA',       lin:['Peach Ringz','Gelato 41'],      d:'Juicy sun-ripened peach with warm sociable body ease.'},
+  {id:8,  n:'Blackberry Dreams',       s:'hybrid', c:'edibles',      $:15, thc:25,  cbd:5,   fx:'Relax',    em:'🫐', t:['Caryophyllene','Linalool'],          br:'KANHA',      lin:['Blackberry Kush','Blue Dream'], d:'Rich berry sweetness into gentle body relaxation.'},
+  {id:9,  n:'Calm & Chill Drops',      s:'hybrid', c:'edibles',      $:22, thc:50,  cbd:50,  fx:'Decomp',   em:'🌊', t:['Linalool','Myrcene'],                br:'WYLD',       lin:['Purple Punch','ACDC'],          d:'Equal THC/CBD blend for winding down without full sedation.'},
+  {id:10, n:'Mango Sunrise Chews',     s:'hybrid', c:'edibles',      $:16, thc:30,  cbd:0,   fx:'Euphoria', em:'🥭', t:['Myrcene','Ocimene'],                 br:'PLUS',       lin:['Mango Kush','Pineapple Expr.'], d:'Tropical mango burst with an uplifting euphoric wave.'},
+  {id:11, n:'Midnight Berry Gummies',  s:'indica', c:'edibles',      $:32, thc:100, cbd:10,  fx:'Sleep',    em:'🌙', t:['Myrcene','Linalool'],                br:'KIVA',       lin:['GDP','Blueberry'],              d:'Deep purple-berry sedation for full-body sleep support.'},
+  {id:12, n:'Velvet Sleep Gummies',    s:'indica', c:'edibles',      $:14, thc:20,  cbd:0,   fx:'Sleep',    em:'💜', t:['Myrcene','Caryophyllene'],           br:'CLOUDROOT',  lin:['Zkittlez','Kosher Kush'],       d:'Velvety smooth sedation from live-rosin infused gummies.'},
+  {id:13, n:'Sleepy Time Bites',       s:'indica', c:'edibles',      $:11, thc:20,  cbd:0,   fx:'Sleep',    em:'😴', t:['Linalool','Terpineol'],              br:'WYLD',       lin:['Northern Lights','Lavender'],   d:'Classic indica nightcap with soothing floral notes.'},
+  {id:14, n:'Clementine Relief',       s:'indica', c:'edibles',      $:75, thc:300, cbd:5,   fx:'Relief',   em:'🍊', t:['Caryophyllene','Humulene'],          br:'SELECT',     lin:['Clementine','Hindu Kush'],      d:'High-potency relief drops for chronic discomfort.'},
+  {id:15, n:'Midnight Mango',          s:'indica', c:'edibles',      $:14, thc:25,  cbd:0,   fx:'Relax',    em:'🌃', t:['Myrcene','Caryophyllene'],           br:'WANA',       lin:['Mango Kush','GDP'],             d:'Exotic mango warmth settling into full-body ease.'},
+  {id:16, n:'Girl Scout Cookies',      s:'hybrid', c:'flower',       $:45, thc:280, cbd:1,   fx:'Euphoria', em:'🍪', t:['Caryophyllene','Limonene'],          br:'COOKIES',    lin:['OG Kush','Durban Poison'],      d:'Iconic sweet earthy hybrid delivering full-body euphoria.'},
+  {id:17, n:'Blue Dream',              s:'hybrid', c:'flower',       $:38, thc:210, cbd:2,   fx:'Balance',  em:'💙', t:['Myrcene','Pinene'],                  br:'HAZE',       lin:['Blueberry','Haze'],             d:'Pacific coast staple — gentle cerebral invigoration meets body calm.'},
+  {id:18, n:'Gelato 41',               s:'hybrid', c:'flower',       $:52, thc:250, cbd:1,   fx:'Create',   em:'🍨', t:['Limonene','Caryophyllene'],          br:'SHERBINSKI',  lin:['Sunset Sherbet','GSC'],         d:'Dessert-like aroma meets potent long-lasting cerebral rush.'},
+  {id:19, n:'Jack Herer',              s:'sativa', c:'flower',       $:42, thc:220, cbd:0,   fx:'Focus',    em:'🌲', t:['Terpinolene','Pinene'],              br:'SENSI',      lin:['Haze','Northern Lights #5'],    d:'The legend of sativas — piney spicy uplift for creative minds.'},
+  {id:20, n:'OG Kush',                 s:'indica', c:'flower',       $:48, thc:260, cbd:1,   fx:'Relax',    em:'🌿', t:['Myrcene','Limonene'],                br:'TOP SHELF',  lin:['Chemdawg','Hindu Kush'],        d:'West Coast classic — earthy pine with profound body relaxation.'},
+  {id:21, n:'Durban Poison Cart',      s:'sativa', c:'vapes',        $:35, thc:800, cbd:5,   fx:'Energize', em:'⚡', t:['Terpinolene','Ocimene'],             br:'BLOOM',      lin:['Durban Poison'],                d:'Pure South African sativa — licorice and anise with clear electric buzz.'},
+  {id:22, n:'Wedding Cake Pod',        s:'hybrid', c:'vapes',        $:42, thc:850, cbd:2,   fx:'Euphoria', em:'🎂', t:['Caryophyllene','Limonene'],          br:'SELECT',     lin:['Triangle Kush','Animal Mints'], d:'Rich vanilla and tangy pepper on the exhale. Full-body euphoria.'},
+  {id:23, n:'Northern Lights Cart',    s:'indica', c:'vapes',        $:30, thc:820, cbd:1,   fx:'Sleep',    em:'🌌', t:['Myrcene','Linalool'],                br:'ROVE',       lin:['Afghani','Thai'],               d:'Musky sweet indica — body melt and restful sleep.'},
+  {id:24, n:'Strawberry Cough Resin',  s:'sativa', c:'concentrates', $:55, thc:780, cbd:3,   fx:'Uplift',   em:'🍓', t:['Myrcene','Limonene'],                br:'JETTY',      lin:['Haze','Strawberry Fields'],     d:'Vivid strawberry essence preserved through live resin extraction.'},
+  {id:25, n:'Pineapple OG Badder',     s:'hybrid', c:'concentrates', $:60, thc:820, cbd:1,   fx:'Euphoria', em:'🍍', t:['Limonene','Myrcene'],                br:'RAW GARDEN', lin:['Pineapple','OG Kush'],          d:'Tropical pineapple burst in a creamy workable badder consistency.'},
+  {id:26, n:'1:1 Rest Formula',        s:'hybrid', c:'tinctures',    $:40, thc:300, cbd:300, fx:'Sleep',    em:'🌙', t:['Linalool','Myrcene'],                br:'PAPA&BARK',  lin:['Broad-spectrum','OG Kush'],     d:'Sublingual drops for nighttime recovery with balanced cannabinoids.'},
+  {id:27, n:'Sativa Rise Drops',       s:'sativa', c:'tinctures',    $:36, thc:250, cbd:50,  fx:'Energize', em:'🌅', t:['Limonene','Pinene'],                 br:'DOSIST',     lin:['ACDC','Jack Herer'],            d:'Morning formula to sharpen focus and elevate mood.'},
+  {id:28, n:'CBD Relief Balm',         s:'hybrid', c:'topicals',     $:28, thc:0,   cbd:500, fx:'Relief',   em:'🧴', t:['Caryophyllene','Menthol'],           br:'LORD JONES', lin:['Hemp CBD'],                     d:'Cooling menthol balm with high-potency CBD for targeted relief.'},
 ];
 
 const LANE = {
-  sativa:{ c:'#5fff80', r:95,  g:255, b:128, icon:'🌿', label:'SATIVA',  hint:'Energizing' },
-  hybrid:{ c:'#00e5ff', r:0,   g:229, b:255, icon:'⚡', label:'HYBRID',  hint:'Balanced'   },
-  indica:{ c:'#b06fff', r:176, g:111, b:255, icon:'🌙', label:'INDICA',  hint:'Relaxing'   },
+  sativa:{ c:'#5fff80', r:95,  g:255, b:128, xB:-.32, label:'🌿 SATIVA', hint:'Energizing' },
+  hybrid:{ c:'#ffd060', r:255, g:208, b:96,  xB:  .0,  label:'⚡ HYBRID', hint:'Balanced'  },
+  indica:{ c:'#c06bff', r:192, g:107, b:255, xB: .32,  label:'🌙 INDICA', hint:'Relaxing'  },
 };
 
-let curCat    = 'edibles';
-let curStrain = 'sativa';
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let W=390, TH=600;  // tunnel width and height, recalculated
+const ST = {
+  cat:'edibles', strain:'', sort:'price_lo',
+  off:0, sheetOpen:false
+};
 
-function fmtThc(v){ return v >= 100 ? (v/10|0)+'mg' : v+'%'; }
-
-// ══════════════════════════════════════
-//  DRAW PHYLETIC TREE
-// ══════════════════════════════════════
-function drawTree(){
-  const wrap = document.getElementById('tree-wrap');
-  const W = wrap.clientWidth  || window.innerWidth  || 390;
-  const H = wrap.clientHeight || 130;
-  const svg = document.getElementById('tree-svg');
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-
-  const cx   = W / 2;
-  const s_x  = W * (1/6);
-  const h_x  = W * (1/2);
-  const i_x  = W * (5/6);
-  const rootY = H - 8;
-  const forkY = H * .55;
-  const tipY  = 16;
-  const labelY= tipY + 14;
-
-  // Cubic bezier branches
-  const sBranch = `M ${cx} ${forkY} C ${cx} ${forkY*.6} ${s_x} ${forkY*.4} ${s_x} ${tipY}`;
-  const hBranch = `M ${cx} ${forkY} L ${h_x} ${tipY}`;
-  const iBranch = `M ${cx} ${forkY} C ${cx} ${forkY*.6} ${i_x} ${forkY*.4} ${i_x} ${tipY}`;
-  const trunk   = `M ${cx} ${rootY} L ${cx} ${forkY}`;
-
-  svg.innerHTML = `
-    <defs>
-      <filter id="gs" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/>
-      </filter>
-      <filter id="gh" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/>
-      </filter>
-      <filter id="gi" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5"/>
-      </filter>
-    </defs>
-
-    <!-- trunk -->
-    <path d="${trunk}" stroke="rgba(0,180,255,.18)" stroke-width="2" fill="none"/>
-    <path d="${trunk}" stroke="rgba(0,180,255,.5)"  stroke-width="1" fill="none"/>
-
-    <!-- sativa glow + line -->
-    <path d="${sBranch}" stroke="#5fff80" stroke-width="4" fill="none" opacity=".18" filter="url(#gs)"/>
-    <path d="${sBranch}" stroke="#5fff80" stroke-width="1.5" fill="none" opacity=".7"/>
-
-    <!-- hybrid glow + line -->
-    <path d="${hBranch}" stroke="#00e5ff" stroke-width="4" fill="none" opacity=".18" filter="url(#gh)"/>
-    <path d="${hBranch}" stroke="#00e5ff" stroke-width="1.5" fill="none" opacity=".7"/>
-
-    <!-- indica glow + line -->
-    <path d="${iBranch}" stroke="#b06fff" stroke-width="4" fill="none" opacity=".18" filter="url(#gi)"/>
-    <path d="${iBranch}" stroke="#b06fff" stroke-width="1.5" fill="none" opacity=".7"/>
-
-    <!-- root node -->
-    <circle cx="${cx}" cy="${forkY}" r="4" fill="#00e5ff" opacity=".35"/>
-    <circle cx="${cx}" cy="${forkY}" r="2" fill="#00e5ff" opacity=".7"/>
-
-    <!-- branch tip nodes -->
-    <circle cx="${s_x}" cy="${tipY}" r="5" fill="#5fff80" opacity=".25"/>
-    <circle cx="${s_x}" cy="${tipY}" r="2.5" fill="#5fff80" opacity=".85"/>
-    <circle cx="${h_x}" cy="${tipY}" r="5" fill="#00e5ff" opacity=".25"/>
-    <circle cx="${h_x}" cy="${tipY}" r="2.5" fill="#00e5ff" opacity=".85"/>
-    <circle cx="${i_x}" cy="${tipY}" r="5" fill="#b06fff" opacity=".25"/>
-    <circle cx="${i_x}" cy="${tipY}" r="2.5" fill="#b06fff" opacity=".85"/>
-
-    <!-- branch labels -->
-    <text x="${s_x}" y="${labelY+13}" text-anchor="middle"
-      font-family="-apple-system,sans-serif" font-size="9" font-weight="700" letter-spacing="2.5"
-      fill="#5fff80" opacity=".85">🌿 SATIVA</text>
-    <text x="${h_x}" y="${labelY+13}" text-anchor="middle"
-      font-family="-apple-system,sans-serif" font-size="9" font-weight="700" letter-spacing="2.5"
-      fill="#00e5ff" opacity=".85">⚡ HYBRID</text>
-    <text x="${i_x}" y="${labelY+13}" text-anchor="middle"
-      font-family="-apple-system,sans-serif" font-size="9" font-weight="700" letter-spacing="2.5"
-      fill="#b06fff" opacity=".85">🌙 INDICA</text>
-
-    <!-- cannabis root label -->
-    <text x="${cx}" y="${rootY-2}" text-anchor="middle"
-      font-family="-apple-system,sans-serif" font-size="7" letter-spacing="3"
-      fill="rgba(0,180,255,.4)">CANNABIS</text>
-  `;
+function getSize(){
+  const app=document.getElementById('app');
+  W=app.clientWidth||390;
+  const tn=document.getElementById('tunnel');
+  TH=tn.clientHeight||500;
 }
 
-// ══════════════════════════════════════
-//  RENDER TILES
-// ══════════════════════════════════════
-function renderTiles(){
-  ['sativa','hybrid','indica'].forEach(s => {
-    const lc  = LANE[s];
-    const arr = PRODS.filter(p => p.c === curCat && p.s === s);
-    const el  = document.getElementById('list-'+s);
+// ═══════════════════════════════════════
+//  BACKGROUND (stars + rings + vp glow)
+// ═══════════════════════════════════════
+let bgBuilt=false;
+function buildBg(){
+  if(!bgBuilt && W>0 && TH>0) bgBuilt=true;
+  const vx=W/2, vy=TH*0.30;
+  const svg=document.getElementById('bg-svg');
+  const NS='http://www.w3.org/2000/svg';
 
-    if (!arr.length){
-      el.innerHTML = `<div class="empty">${lc.icon}<br>No ${lc.label} products<br>in ${curCat}</div>`;
-      return;
-    }
-    el.innerHTML = arr.map(p => `
-      <div class="tile" data-id="${p.id}"
-           style="--lc:${lc.c};--lr:${lc.r};--lg:${lc.g};--lb:${lc.b}">
-        <div class="t-top">
-          <span class="t-badge">${p.fx}</span>
-          <span class="t-price">$${p.$}</span>
-        </div>
-        <div class="t-name">${p.n}</div>
-        <div class="t-brand">${p.br}</div>
-        <div class="t-foot">
-          <span class="t-thc">${fmtThc(p.thc)} THC</span>
-          <span class="t-dots">${p.t.slice(0,3).map(()=>'<span class="t-dot"></span>').join('')}</span>
-        </div>
-      </div>`
-    ).join('');
+  // stars
+  let out='';
+  for(let i=0;i<90;i++){
+    const x=(Math.random()*W).toFixed(1),y=(Math.random()*TH).toFixed(1);
+    const r=(Math.random()*.9+.2).toFixed(2),op=(Math.random()*.4+.05).toFixed(2);
+    out+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${op}"/>`;
+  }
+
+  // tunnel rings (concentric ellipses from vp)
+  for(let i=1;i<=9;i++){
+    const t=i/9;
+    const rx=(W*.54*t).toFixed(1),ry=(TH*.44*t).toFixed(1);
+    const hue=185+t*80, op=(.025+t*.04).toFixed(3);
+    out+=`<ellipse cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" rx="${rx}" ry="${ry}" fill="none" stroke="hsla(${hue|0},65%,55%,${op})" stroke-width="1"/>`;
+  }
+
+  // 4 rail lines from vp to corners/edges
+  [[0,TH],[W*.3,TH],[W,TH],[W*.7,TH]].forEach(([x1,y1])=>{
+    out+=`<line x1="${vx.toFixed(1)}" y1="${vy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="rgba(0,160,220,.06)" stroke-width="1"/>`;
   });
+
+  // vanishing-point glow star
+  out+=`<radialGradient id="vpg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fffde0" stop-opacity=".9"/><stop offset="40%" stop-color="#00e5ff" stop-opacity=".25"/><stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/></radialGradient>`;
+  out+=`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="22" fill="url(#vpg)"/>`;
+  out+=`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="3" fill="#fff" opacity=".9"/>`;
+
+  // lane color hazes near bottom
+  [LANE.sativa,LANE.hybrid,LANE.indica].forEach(ln=>{
+    const lx=(vx+ln.xB*W*.75).toFixed(1),ly=(TH*.80).toFixed(1);
+    const rid='lg'+Math.random().toString(36).slice(2);
+    out+=`<radialGradient id="${rid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(${ln.r},${ln.g},${ln.b},.12)"/><stop offset="100%" stop-color="rgba(${ln.r},${ln.g},${ln.b},0)"/></radialGradient>`;
+    out+=`<ellipse cx="${lx}" cy="${ly}" rx="${(W*.20).toFixed(1)}" ry="${(TH*.14).toFixed(1)}" fill="url(#${rid})"/>`;
+  });
+
+  svg.innerHTML=out;
 }
 
-// ══════════════════════════════════════
+// ═══════════════════════════════════════
+//  CARD POOL
+// ═══════════════════════════════════════
+const POOL=27;
+const pool=[];
+function initPool(){
+  const cardsEl=document.getElementById('cards');
+  cardsEl.innerHTML='';
+  for(let i=0;i<POOL;i++){
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`<div class="ci">
+      <div class="ci-top"><span class="c-em"></span><span class="c-prc"></span></div>
+      <div class="ci-mid"><div class="c-br"></div><div class="c-fx"></div><div class="c-nm"></div></div>
+      <div class="ci-bot"><span class="c-thc"></span><span class="c-dots"></span></div>
+    </div>`;
+    card.style.display='none';
+    cardsEl.appendChild(card);
+    pool.push({el:card,pid:null});
+  }
+}
+
+// ═══════════════════════════════════════
+//  FILTERING + SORTING
+// ═══════════════════════════════════════
+function sortKey(p){
+  if(ST.sort==='price_lo') return p.$;
+  if(ST.sort==='price_hi') return -p.$;
+  if(ST.sort==='thc_hi')   return -(p.thc);
+  return p.n;
+}
+function getFiltered(){
+  return PRODS
+    .filter(p=> p.c===ST.cat && (!ST.strain||p.s===ST.strain))
+    .sort((a,b)=>sortKey(a)>sortKey(b)?1:sortKey(a)<sortKey(b)?-1:0);
+}
+function interleave(prods){
+  const g={sativa:[],hybrid:[],indica:[]};
+  prods.forEach(p=>{if(g[p.s])g[p.s].push(p);});
+  const mx=Math.max(...Object.values(g).map(a=>a.length),0);
+  const out=[];
+  for(let i=0;i<mx;i++)
+    ['sativa','hybrid','indica'].forEach(s=>{if(g[s][i])out.push(g[s][i]);});
+  return out;
+}
+
+// ═══════════════════════════════════════
+//  FRAME — position cards + draw lines
+// ═══════════════════════════════════════
+const positions={}; // pid → {x,y,depth}
+
+function frame(){
+  const ordered=interleave(getFiltered());
+  const total=ordered.length;
+  const vx=W/2, vy=TH*.30;
+  const NEAR_Y=TH*.82;
+  const CF=18, CN=Math.min(100,W*.26);
+  const SPAN=4.0;
+
+  pool.forEach(p=>{p.el.style.display='none';p.pid=null;});
+  Object.keys(positions).forEach(k=>delete positions[k]);
+  if(!total){ updateNav(0,0); return; }
+
+  ST.off=Math.max(0,Math.min(total/3-1+.3,ST.off));
+
+  // Build visible items
+  const items=[];
+  ordered.forEach((prod,i)=>{
+    const row=i/3|0;
+    const relRow=row-ST.off;
+    if(relRow<-.8||relRow>SPAN) return;
+    const depth=Math.max(0,1-relRow/SPAN);
+    const ease=depth*depth;
+    items.push({prod,depth,ease,relRow,row});
+  });
+  items.sort((a,b)=>a.depth-b.depth);
+
+  let pIdx=0;
+  items.forEach(({prod,depth,ease,relRow})=>{
+    if(pIdx>=POOL) return;
+    const slot=pool[pIdx++];
+    const ln=LANE[prod.s];
+    const r=ln.r,g=ln.g,b=ln.b;
+
+    const cw=CF+(CN-CF)*ease;
+    const ch=cw*1.46;
+    const px=vx+ln.xB*W*ease;
+    const py=vy+(NEAR_Y-vy)*ease;
+    const op=.08+depth*.92;
+    const z=Math.round(depth*90)|0;
+    const fs=Math.max(7,cw*.092);
+
+    slot.pid=prod.id;
+    const el=slot.el;
+    el.dataset.pid=prod.id;
+    el.style.cssText=`
+      display:block;
+      left:${(px-cw/2).toFixed(1)}px;
+      top:${(py-ch/2).toFixed(1)}px;
+      width:${cw.toFixed(1)}px;
+      height:${ch.toFixed(1)}px;
+      opacity:${op.toFixed(3)};
+      z-index:${z};
+      font-size:${fs.toFixed(1)}px;
+      filter:drop-shadow(0 0 ${(ease*10)|0}px rgba(${r},${g},${b},${(ease*.5).toFixed(2)}));
+    `;
+
+    const ci=el.querySelector('.ci');
+    ci.style.cssText=`
+      border-color:rgba(${r},${g},${b},${(.3+ease*.65).toFixed(2)});
+      background:rgba(${3+ease*8|0},${7+ease*14|0},${22+ease*22|0},.97);
+    `;
+
+    const thcL=prod.thc>=100?(prod.thc/10|0)+'mg':prod.thc+'%';
+    el.querySelector('.c-em').textContent=prod.em;
+    el.querySelector('.c-prc').textContent='$'+prod.$;
+    el.querySelector('.c-prc').style.color=ln.c;
+    el.querySelector('.c-br').textContent=cw>55?prod.br:'';
+    el.querySelector('.c-br').style.color=ln.c;
+    el.querySelector('.c-fx').textContent=cw>55?prod.fx:'';
+    el.querySelector('.c-nm').textContent=prod.n;
+    el.querySelector('.c-thc').textContent=cw>55?thcL+' THC':'';
+    const dotsEl=el.querySelector('.c-dots');
+    dotsEl.innerHTML=cw>55?prod.t.slice(0,3).map(()=>`<div class="c-dot" style="background:${ln.c}"></div>`).join(''):'';
+
+    positions[prod.id]={x:px,y:py,depth,ease};
+  });
+
+  drawLines(ordered);
+  updateNav(total, (ST.off/Math.max(1,total/3-1)*100)|0);
+}
+
+// ── CONNECTING LINES ──
+function drawLines(ordered){
+  const lsv=document.getElementById('line-svg');
+  const groups={sativa:[],hybrid:[],indica:[]};
+  ordered.forEach(p=>{
+    if(positions[p.id]) groups[p.s].push({p,pos:positions[p.id]});
+  });
+
+  let out='';
+  Object.entries(groups).forEach(([s,items])=>{
+    if(items.length<2) return;
+    const ln=LANE[s];
+    // sort by depth desc (near first) so lines layer correctly
+    items.sort((a,b)=>b.pos.depth-a.pos.depth);
+    for(let i=0;i<items.length-1;i++){
+      const a=items[i].pos,b=items[i+1].pos;
+      const op=((a.depth+b.depth)/2*.35).toFixed(3);
+      out+=`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${ln.c}" stroke-opacity="${op}" stroke-width="1" stroke-dasharray="4 5"/>`;
+      // dot at card center
+      const r=(2.5+a.depth*4).toFixed(1);
+      out+=`<circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="${r}" fill="${ln.c}" opacity="${(a.depth*.45).toFixed(2)}"/>`;
+    }
+    // dot on last
+    const last=items[items.length-1].pos;
+    const r=(2.5+last.depth*4).toFixed(1);
+    out+=`<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="${r}" fill="${ln.c}" opacity="${(last.depth*.45).toFixed(2)}"/>`;
+  });
+  lsv.innerHTML=out;
+}
+
+function updateNav(total,pct){
+  const rows=Math.ceil(total/3);
+  const cur=Math.min(rows,(ST.off|0)+1);
+  document.getElementById('nav-ct').textContent=
+    total?`${cur} of ${rows} · ${total} products`:'No products';
+  updateBreadcrumb();
+}
+
+function updateBreadcrumb(){
+  const catName={edibles:'Edibles',flower:'Flower',vapes:'Vapes',concentrates:'Concentrates',tinctures:'Tinctures',topicals:'Topicals'}[ST.cat]||ST.cat;
+  const st=ST.strain?ST.strain[0].toUpperCase()+ST.strain.slice(1):'All';
+  const sortName={price_lo:'Price Low → High',price_hi:'Price High → Low',thc_hi:'THC High → Low',alpha:'A → Z'}[ST.sort];
+  document.getElementById('bc-text').innerHTML=`<span>${catName}</span> › ${st} › ${sortName}`;
+}
+
+// ═══════════════════════════════════════
 //  DETAIL SHEET
-// ══════════════════════════════════════
+// ═══════════════════════════════════════
 function openSheet(id){
-  const p = PRODS.find(x => x.id === +id); if (!p) return;
-  const lc  = LANE[p.s];
-  const thcL = fmtThc(p.thc);
-  const cbdL = p.cbd > 0 ? fmtThc(p.cbd) : 'None';
-
-  const hexSvg = `<svg width="54" height="60" viewBox="0 0 54 60" xmlns="http://www.w3.org/2000/svg">
-    <polygon points="27,3 51,16 51,44 27,57 3,44 3,16"
-      fill="rgba(2,8,16,.95)" stroke="${lc.c}" stroke-width="2"/>
-    <text x="27" y="25" text-anchor="middle" font-family="-apple-system,sans-serif"
-      font-size="7.5" font-weight="700" fill="${lc.c}" letter-spacing="1">${p.fx}</text>
-    <text x="27" y="41" text-anchor="middle" font-family="-apple-system,sans-serif"
-      font-size="13" font-weight="800" fill="#ffffff">$${p.$}</text>
-  </svg>`;
-
-  document.getElementById('sh-top').innerHTML = `
-    <div class="sh-hex">${hexSvg}</div>
-    <div class="sh-info">
-      <div class="sh-name">${p.n}</div>
-      <div class="sh-sub">${p.s[0].toUpperCase()+p.s.slice(1)} · ${p.br} · ${thcL} THC</div>
+  const p=PRODS.find(x=>x.id===+id);if(!p)return;
+  const ln=LANE[p.s];
+  ST.sheetOpen=true;
+  const thcL=p.thc>=100?(p.thc/10|0)+'mg':p.thc+'%';
+  const cbdL=p.cbd>0?(p.cbd>=100?(p.cbd/10|0)+'mg':p.cbd+'%'):'None';
+  document.getElementById('sh-head').innerHTML=`
+    <div class="sh-emo">${p.em}</div>
+    <div style="flex:1;min-width:0">
+      <div class="sh-nm">${p.n}</div>
+      <div class="sh-sub">${p.s[0].toUpperCase()+p.s.slice(1)} · ${p.br}</div>
     </div>
-    <div class="sh-prc" style="color:${lc.c}">$${p.$}</div>
+    <div class="sh-pr" style="color:${ln.c}">$${p.$}</div>
   `;
-
-  const linNodes = [...p.lin, p.n].map((l,i,arr)=>{
-    const pad = '&nbsp;'.repeat(i*4);
-    const pre = i===0 ? '' : '└─ ';
-    const cls = i===arr.length-1 ? `class="pf" style="color:${lc.c}"` : '';
-    return `<div>${pad}${pre}<span ${cls}>${l}</span></div>`;
+  const lin=[...p.lin,p.n].map((l,i,a)=>{
+    const pad='&nbsp;'.repeat(i*4);
+    const pre=i?'└─ ':'';
+    return `<div>${pad}${pre}<span ${i===a.length-1?`class="pf" style="color:${ln.c}"`:''}>${l}</span></div>`;
   }).join('');
-
-  document.getElementById('sh-body').innerHTML = `
+  document.getElementById('sh-body').innerHTML=`
     <div class="sg">
-      <div class="sc"><div class="scl">Effect</div><div class="scv" style="color:${lc.c}">${p.fx}</div></div>
+      <div class="sc"><div class="scl">Effect</div><div class="scv" style="color:${ln.c}">${p.fx}</div></div>
       <div class="sc"><div class="scl">THC</div><div class="scv">${thcL}</div></div>
       <div class="sc"><div class="scl">CBD</div><div class="scv">${cbdL}</div></div>
       <div class="sc"><div class="scl">Price</div><div class="scv">$${p.$}</div></div>
     </div>
-    <div class="ssl">About</div>
+    <div class="ssl" style="color:${ln.c}">About</div>
     <p class="sd">${p.d}</p>
-    <div class="ssl">Terpenes</div>
+    <div class="ssl" style="color:${ln.c}">Terpenes</div>
     <div class="tl">${p.t.map(t=>`<span class="tc">${t}</span>`).join('')}</div>
-    <div class="ssl">Phyletic Lineage</div>
-    <div class="pb">${linNodes}</div>
-    <button class="sa" onclick="addCart(${p.id})">Add to Cart &mdash; $${p.$}</button>
-    <button class="sf" onclick="saveFav(${p.id})">☆ Save to Favourites</button>
+    <div class="ssl" style="color:${ln.c}">Phyletic Lineage</div>
+    <div class="pb">${lin}</div>
+    <button class="sa" onclick="addCart(${p.id})">Add to Cart — $${p.$}</button>
+    <button class="sf" onclick="saveFav(${p.id})">☆ Save for Later</button>
   `;
-
   document.getElementById('sheet').classList.add('open');
   document.getElementById('dim').classList.add('show');
 }
-
 function closeSheet(){
+  ST.sheetOpen=false;
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('dim').classList.remove('show');
 }
-function addCart(id){ const p=PRODS.find(x=>x.id===id); alert(`Added "${p.n}" to cart!`); }
-function saveFav(id){ const p=PRODS.find(x=>x.id===id); alert(`Saved "${p.n}"`); }
+function addCart(id){const p=PRODS.find(x=>x.id===id);alert('Added "'+p.n+'" to cart!');}
+function saveFav(id){const p=PRODS.find(x=>x.id===id);alert('Saved "'+p.n+'"');}
 
-// ══════════════════════════════════════
-//  EVENTS
-// ══════════════════════════════════════
+// ═══════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════
+function openSidebar(){
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sb-overlay').classList.add('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('show');
+}
+document.getElementById('ham').addEventListener('click',()=>{
+  document.getElementById('sidebar').classList.contains('open')?closeSidebar():openSidebar();
+});
+document.getElementById('sb-overlay').addEventListener('click',closeSidebar);
 
-// Category pills
-document.querySelectorAll('.cat').forEach(btn => {
-  btn.addEventListener('click', ()=>{
-    curCat = btn.dataset.c;
-    document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b===btn));
-    renderTiles();
+document.querySelectorAll('.sb-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    ST.cat=btn.dataset.c; ST.off=0; closeSheet(); closeSidebar();
+    document.querySelectorAll('.sb-btn').forEach(b=>b.classList.toggle('on',b===btn));
+    frame();
+  });
+});
+document.querySelectorAll('.sb-sort').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    ST.sort=btn.dataset.s; ST.off=0;
+    document.querySelectorAll('.sb-sort').forEach(b=>b.classList.toggle('on',b===btn));
+    closeSidebar(); frame();
   });
 });
 
-// Strain tabs (mobile)
-document.querySelectorAll('.stab').forEach(tab => {
-  tab.addEventListener('click', ()=>{
-    curStrain = tab.dataset.s;
+// ═══════════════════════════════════════
+//  STRAIN TABS
+// ═══════════════════════════════════════
+document.querySelectorAll('.stab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    ST.strain=tab.dataset.s; ST.off=0;
     document.querySelectorAll('.stab').forEach(t=>t.classList.toggle('on',t===tab));
-    // show/hide columns
-    document.querySelectorAll('.col').forEach(c=>{
-      c.classList.toggle('active', c.id === 'col-'+curStrain);
-    });
+    closeSheet(); frame();
   });
 });
 
-// Tile tap — delegation on #cols
-document.getElementById('cols').addEventListener('click', e=>{
-  const tile = e.target.closest('.tile');
-  if (tile) openSheet(tile.dataset.id);
+// ═══════════════════════════════════════
+//  NAV BUTTONS
+// ═══════════════════════════════════════
+document.getElementById('btn-back').addEventListener('click',()=>{ ST.off=Math.max(0,ST.off-1); frame(); });
+document.getElementById('btn-fwd').addEventListener('click',()=>{ ST.off+=1; frame(); });
+
+// ═══════════════════════════════════════
+//  CHIP FILTERS (terpene/cannabinoid)
+// ═══════════════════════════════════════
+document.querySelectorAll('.chip').forEach(ch=>{
+  ch.addEventListener('click',()=>{
+    document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===ch));
+  });
 });
 
-// Sheet close
-document.getElementById('sh-close').addEventListener('click', closeSheet);
-document.getElementById('dim').addEventListener('click', closeSheet);
+// ═══════════════════════════════════════
+//  TOUCH / DRAG
+// ═══════════════════════════════════════
+let tX0=0,tOff0=0,tMoved=false,tLX=0,tLT=0,velX=0,momId=null;
+const tunnelEl=document.getElementById('tunnel');
+const stopMom=()=>{if(momId){cancelAnimationFrame(momId);momId=null;}};
 
-// Sheet swipe-down dismiss
-let shY0 = 0;
-const sheetEl = document.getElementById('sheet');
-sheetEl.addEventListener('touchstart', e=>{ shY0=e.touches[0].clientY; }, {passive:true});
-sheetEl.addEventListener('touchmove',  e=>{
-  const dy = e.touches[0].clientY - shY0;
-  if (dy>0) sheetEl.style.transform=`translateY(${dy}px)`;
-}, {passive:true});
-sheetEl.addEventListener('touchend', e=>{
-  const dy = e.changedTouches[0].clientY - shY0;
-  sheetEl.style.transform='';
-  if (dy>70) closeSheet();
+tunnelEl.addEventListener('touchstart',e=>{
+  if(ST.sheetOpen)return;
+  stopMom();
+  const t=e.changedTouches[0];
+  tX0=t.clientX;tOff0=ST.off;tMoved=false;
+  tLX=t.clientX;tLT=performance.now();velX=0;
+},{passive:true});
+
+tunnelEl.addEventListener('touchmove',e=>{
+  if(ST.sheetOpen)return;
+  const t=e.changedTouches[0];
+  const dx=t.clientX-tX0;
+  if(Math.abs(dx)>7)tMoved=true;
+  if(tMoved){
+    const now=performance.now();
+    velX=(t.clientX-tLX)/(now-tLT+1);
+    tLX=t.clientX;tLT=now;
+    ST.off=tOff0-dx/75; frame();
+  }
+},{passive:true});
+
+tunnelEl.addEventListener('touchend',e=>{
+  if(ST.sheetOpen)return;
+  const wasMoved=tMoved;tMoved=false;
+  if(wasMoved){
+    let v=-velX*.8;
+    const flick=()=>{v*=.87;ST.off+=v*16;frame();if(Math.abs(v)>.0008)momId=requestAnimationFrame(flick);};
+    momId=requestAnimationFrame(flick);
+    return;
+  }
+  const card=e.target.closest('[data-pid]');
+  if(card)openSheet(card.dataset.pid);
+},{passive:true});
+
+tunnelEl.addEventListener('touchcancel',()=>{tMoved=false;stopMom();},{passive:true});
+
+// click fallback (iOS synthetic click after tap, desktop)
+document.getElementById('cards').addEventListener('click',e=>{
+  if(ST.sheetOpen||tMoved) return;
+  const card=e.target.closest('[data-pid]');
+  if(card) openSheet(card.dataset.pid);
 });
 
-// Keyboard
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+// mouse
+let mDn=false,mX0=0,mOff0=0,mMov=false;
+tunnelEl.addEventListener('mousedown',e=>{if(!ST.sheetOpen){mDn=true;mX0=e.clientX;mOff0=ST.off;mMov=false;}});
+window.addEventListener('mousemove',e=>{if(!mDn)return;const dx=e.clientX-mX0;if(Math.abs(dx)>6)mMov=true;if(mMov){ST.off=mOff0-dx/75;frame();}});
+window.addEventListener('mouseup',e=>{if(!mDn)return;mDn=false;if(mMov){mMov=false;return;}const c=e.target.closest('[data-pid]');if(c)openSheet(c.dataset.pid);});
+tunnelEl.addEventListener('wheel',e=>{if(!ST.sheetOpen){ST.off+=e.deltaY*.012;frame();}e.preventDefault();},{passive:false});
 
-// Resize
-window.addEventListener('resize', drawTree);
+// sheet close
+document.getElementById('sh-x').addEventListener('click',closeSheet);
+document.getElementById('dim').addEventListener('click',closeSheet);
+let shY0=0;
+const sheetEl=document.getElementById('sheet');
+sheetEl.addEventListener('touchstart',e=>{shY0=e.touches[0].clientY;},{passive:true});
+sheetEl.addEventListener('touchmove',e=>{const dy=e.touches[0].clientY-shY0;if(dy>0)sheetEl.style.transform=`translateY(${dy}px)`;},{passive:true});
+sheetEl.addEventListener('touchend',e=>{const dy=e.changedTouches[0].clientY-shY0;sheetEl.style.transform='';if(dy>70)closeSheet();});
 
-// ══════════════════════════════════════
+// keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){ST.off+=1;frame();e.preventDefault();}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ST.off=Math.max(0,ST.off-1);frame();e.preventDefault();}
+  else if(e.key==='Escape')closeSheet();
+});
+
+// resize
+window.addEventListener('resize',()=>{getSize();buildBg();frame();});
+
+// ═══════════════════════════════════════
 //  INIT
-// ══════════════════════════════════════
-drawTree();
-renderTiles();
+// ═══════════════════════════════════════
+setTimeout(()=>{
+  getSize();
+  buildBg();
+  initPool();
+  frame();
+},40);
 </script>
 </body>
 </html>
